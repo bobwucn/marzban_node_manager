@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Marzban 节点部署控制台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <section id="view-login" class="card hidden">
+      <h1>登录</h1>
+      <p class="muted">首次启动默认账号见服务端控制台输出或 <code>.env</code></p>
+      <form id="form-login">
+        <label>用户名 <input name="username" required autocomplete="username" /></label>
+        <label>密码 <input name="password" type="password" required autocomplete="current-password" /></label>
+        <button type="submit">登录</button>
+        <p id="login-error" class="error"></p>
+      </form>
+    </section>
+
+    <section id="view-main" class="hidden">
+      <header class="topbar">
+        <h1>Marzban 节点部署</h1>
+        <div class="topbar-actions">
+          <span id="whoami" class="muted"></span>
+          <button type="button" id="btn-change-password" class="secondary">修改密码</button>
+          <button type="button" id="btn-logout" class="secondary">退出</button>
+        </div>
+      </header>
+
+      <nav class="tabs">
+        <button type="button" class="tab active" data-tab="nodes">节点</button>
+        <button type="button" class="tab" data-tab="hosts">SSH 主机</button>
+        <button type="button" class="tab" data-tab="panel">面板</button>
+        <button type="button" class="tab" data-tab="help">说明</button>
+      </nav>
+
+      <div id="tab-nodes" class="tab-panel">
+        <div class="toolbar">
+          <h2>节点列表</h2>
+          <button type="button" id="btn-new-node">新建节点</button>
+        </div>
+        <div id="nodes-list" class="list"></div>
+
+        <div id="node-editor" class="card editor hidden">
+          <h3 id="node-editor-title">新建节点</h3>
+          <form id="form-node">
+            <input type="hidden" name="id" />
+            <label>显示名称 <input name="name" required placeholder="例如 hk-01" /></label>
+            <label>SSH 主机
+              <select name="ssh_host_id" required></select>
+            </label>
+            <label>面板侧节点 IP（备忘，填节点公网 IP）
+              <input name="panel_address" placeholder="203.0.113.10" />
+            </label>
+            <label>远程安装目录 <input name="remote_install_dir" value="/opt/marzban-node" /></label>
+            <div class="row">
+              <label>SERVICE_PORT <input name="service_port" type="number" value="62050" /></label>
+              <label>XRAY_API_PORT <input name="xray_api_port" type="number" value="62051" /></label>
+            </div>
+            <div class="row">
+              <label>Usage Coefficient <input name="usage_coefficient" type="number" value="1" step="0.1" /></label>
+              <label class="muted">
+                <span>添加为所有 Inbound 新 Host</span>
+                <input name="add_as_new_host" type="checkbox" checked style="width:auto; margin-left: .5rem;" />
+              </label>
+            </div>
+            <p class="muted small">证书将从面板 API 自动获取（<code>/api/node/settings</code>），部署完成后会自动调用 <code>/api/node</code> 注册节点。</p>
+            <div class="form-actions">
+              <button type="submit">保存</button>
+              <button type="button" id="node-cancel" class="secondary">取消</button>
+            </div>
+            <p id="node-form-error" class="error"></p>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-hosts" class="tab-panel hidden">
+        <div class="toolbar">
+          <h2>SSH 主机</h2>
+          <button type="button" id="btn-new-host">添加主机</button>
+        </div>
+        <div id="hosts-list" class="list"></div>
+
+        <div id="host-editor" class="card editor hidden">
+          <h3>SSH 主机</h3>
+          <form id="form-host">
+            <label>别名 <input name="name" required /></label>
+            <label>地址 <input name="host" required /></label>
+            <label>端口 <input name="port" type="number" value="22" /></label>
+            <label>SSH 用户名 <input name="username" required placeholder="root 或 ubuntu" /></label>
+            <label>认证
+              <select name="auth_type" id="host-auth-type">
+                <option value="password">密码</option>
+                <option value="privateKey">私钥</option>
+              </select>
+            </label>
+            <label id="host-pass-label">密码 <input name="password" type="password" autocomplete="off" /></label>
+            <label id="host-key-label" class="hidden">私钥 (PEM)
+              <textarea name="privateKey" rows="8" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+            </label>
+            <label id="host-keyphrase-label" class="hidden">私钥口令（可选）
+              <input name="passphrase" type="password" autocomplete="off" />
+            </label>
+            <div class="form-actions">
+              <button type="submit">保存</button>
+              <button type="button" id="host-cancel" class="secondary">取消</button>
+            </div>
+            <p id="host-form-error" class="error"></p>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-panel" class="tab-panel hidden">
+        <div class="card">
+          <h2>Marzban 面板配置</h2>
+          <form id="form-panel">
+            <label>面板 URL
+              <input name="base_url" required placeholder="https://panel.example.com:8000" />
+            </label>
+            <label>面板用户名
+              <input name="username" required />
+            </label>
+            <label>面板密码（留空则不修改已保存密码）
+              <input name="password" type="password" autocomplete="off" />
+            </label>
+            <div class="form-actions">
+              <button type="submit">保存</button>
+              <button type="button" id="btn-panel-test" class="secondary">测试连接</button>
+            </div>
+            <p id="panel-form-error" class="error"></p>
+            <p class="muted small">需要面板开启 API（如启用 Swagger 的话一般都已可用）。接口示例：<code>/api/admin/token</code>、<code>/api/node/settings</code>、<code>/api/node</code></p>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-help" class="tab-panel hidden">
+        <div class="card prose">
+          <h2>如何接入 Marzban 网络</h2>
+          <ol>
+            <li>在本页添加可 SSH 的 Ubuntu 主机（建议使用具备 <strong>无密码 sudo</strong> 的账户，如默认 <code>ubuntu</code> 用户）。</li>
+            <li>点击「测试连接」确认 SSH 可用。</li>
+            <li>先到「面板」页签保存 Marzban 面板 URL/账号密码，并点击「测试连接」。</li>
+            <li>新建节点，填写计划在面板上使用的 <strong>端口</strong>（默认 62050 / 62051）与节点公网 IP（用于面板注册）。</li>
+            <li>点击「部署」：远端将安装 Docker、从面板自动获取客户端证书、启动 <code>gozargah/marzban-node</code>（REST），并自动调用面板 API 注册节点到网络中。</li>
+          </ol>
+          <p class="muted">官方文档：<a href="https://gozargah.github.io/marzban/en/docs/marzban-node" target="_blank" rel="noopener">Marzban Node</a></p>
+          <p class="muted"><strong>安全提示：</strong>本系统会在数据库中加密保存 SSH 凭据；生产环境请设置强 <code>JWT_SECRET</code> 与 <code>ENCRYPTION_KEY</code>，并限制控制台访问来源。</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <template id="tmpl-node-card">
+    <article class="card node-card">
+      <div class="node-card-head">
+        <h4 class="node-title"></h4>
+        <span class="badge status"></span>
+      </div>
+      <p class="muted node-host"></p>
+      <p class="muted node-ports"></p>
+      <p class="error node-err hidden"></p>
+      <div class="node-actions">
+        <button type="button" class="btn-deploy">部署 / 更新</button>
+        <button type="button" class="btn-restart secondary">重启容器</button>
+        <button type="button" class="btn-ps secondary">远程状态</button>
+        <button type="button" class="btn-logs secondary">日志</button>
+        <button type="button" class="btn-edit secondary">编辑</button>
+        <button type="button" class="btn-del danger">删除</button>
+      </div>
+      <pre class="node-log hidden"></pre>
+    </article>
+  </template>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

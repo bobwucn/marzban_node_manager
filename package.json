@@ -1,0 +1,24 @@
+{
+  "name": "marzban-node-deploy-console",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web 控制台：通过 SSH 在 Ubuntu 上部署 Marzban Node 并管理节点",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "lowdb": "^7.0.1",
+    "ssh2": "^1.16.0",
+    "uuid": "^11.0.5"
+  }
+}
