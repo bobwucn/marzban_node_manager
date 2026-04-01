@@ -33,6 +33,8 @@ CERT_B64='${clientCertPemBase64}'
 COMPOSE_B64='${composeB64}'
 INSTALL_DIR='${dirQ}'
 DATA_DIR="/var/lib/marzban-node"
+SERVICE_PORT='${String(servicePort ?? 62050)}'
+XRAY_API_PORT='${String(xrayApiPort ?? 62051)}'
 
 RUN apt-get update -qq
 RUN apt-get install -y -qq curl ca-certificates
@@ -42,6 +44,27 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 RUN systemctl enable docker 2>/dev/null || true
 RUN systemctl start docker 2>/dev/null || true
+
+open_firewall_ports() {
+  # UFW（Ubuntu 常见）
+  if command -v ufw >/dev/null 2>&1; then
+    if ufw status 2>/dev/null | grep -qi 'Status: active'; then
+      ufw allow "${SERVICE_PORT}/tcp" >/dev/null 2>&1 || true
+      ufw allow "${XRAY_API_PORT}/tcp" >/dev/null 2>&1 || true
+    fi
+  fi
+
+  # firewalld（部分发行版/面板环境会用）
+  if command -v firewall-cmd >/dev/null 2>&1; then
+    if firewall-cmd --state >/dev/null 2>&1; then
+      firewall-cmd --permanent --add-port="${SERVICE_PORT}/tcp" >/dev/null 2>&1 || true
+      firewall-cmd --permanent --add-port="${XRAY_API_PORT}/tcp" >/dev/null 2>&1 || true
+      firewall-cmd --reload >/dev/null 2>&1 || true
+    fi
+  fi
+}
+
+open_firewall_ports
 
 RUN mkdir -p "$DATA_DIR" "$INSTALL_DIR"
 RUN bash -c "echo \\"$CERT_B64\\" | base64 -d - > \\"$DATA_DIR/ssl_client_cert.pem\\""
